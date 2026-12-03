@@ -455,4 +455,60 @@ function try_auto_login($pdo) {
         }
     }
 }
+
+/* ==================================================
+   توابع زمان‌بندی رزرو ۲۴ ساعته و بازه‌های ساعتی (به وقت تهران)
+   ================================================== */
+function get_tehran_now() {
+    return new DateTimeImmutable('now', new DateTimeZone('Asia/Tehran'));
+}
+
+function get_tehran_seconds_of_day(?DateTimeInterface $iranNow = null) {
+    if ($iranNow === null) {
+        $iranNow = get_tehran_now();
+    }
+    return ((int)$iranNow->format('G')) * 3600
+         + ((int)$iranNow->format('i')) * 60
+         + ((int)$iranNow->format('s'));
+}
+
+function is_booking_window_open(?DateTimeInterface $iranNow = null) {
+    if ($iranNow === null) {
+        $iranNow = get_tehran_now();
+    }
+    $hour = (int)$iranNow->format('G');
+    return ($hour >= 10 && $hour < 22);
+}
+
+/**
+ * ست‌های مجاز بر اساس بازه ساعتی روز جاری (به وقت تهران) با انتقال ظرفیت‌های خالی مانده:
+ * - 10:00 تا 13:00 -> Set 1, Set 2
+ * - 13:00 تا 16:00 -> Set 1..4 (ست‌های 3 و 4 + ظرفیت‌های خالی از 1 و 2)
+ * - 16:00 تا 19:00 -> Set 1..6 (ست‌های 5 و 6 + ظرفیت‌های خالی از 1 تا 4)
+ * - 19:00 تا 22:00 -> Set 1..8 (ست‌های 7 و 8 + ظرفیت‌های خالی از 1 تا 6)
+ * - 22:00 تا 10:00 -> [] (عدم نمایش و عدم امکان رزرو)
+ */
+function get_window_allowed_sets(?DateTimeInterface $iranNow = null) {
+    if ($iranNow === null) {
+        $iranNow = get_tehran_now();
+    }
+    $hour = (int)$iranNow->format('G');
+    if ($hour < 10 || $hour >= 22) {
+        return [];
+    }
+    if ($hour < 13) {
+        return ['Set 1', 'Set 2'];
+    }
+    if ($hour < 16) {
+        return ['Set 1', 'Set 2', 'Set 3', 'Set 4'];
+    }
+    if ($hour < 19) {
+        return ['Set 1', 'Set 2', 'Set 3', 'Set 4', 'Set 5', 'Set 6'];
+    }
+    return ['Set 1', 'Set 2', 'Set 3', 'Set 4', 'Set 5', 'Set 6', 'Set 7', 'Set 8'];
+}
+
+function get_booking_closed_warning_text() {
+    return "در حال حاضر امکان ثبت رزرو جدید وجود ندارد.\nسامانه رزرو هر روز فقط از ساعت ۱۰:۰۰ صبح الی ۲۲:۰۰ شب فعال است و بین ساعت ۲۲:۰۰ شب تا ۱۰:۰۰ صبح امکان رزرو وجود ندارد.";
+}
 ?>

@@ -2,7 +2,7 @@
 require 'config.php';
 header('Content-Type: application/json; charset=utf-8');
 
-$response = ['ok' => true, 'announcements' => []];
+$response = ['ok' => true, 'announcements' => [], 'tehran_sec' => get_tehran_seconds_of_day()];
 
 if (!empty($_SESSION['user_id'])) {
     if (!isset($_SESSION['shown_announcement_ids']) || !is_array($_SESSION['shown_announcement_ids'])) {
